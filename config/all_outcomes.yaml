@@ -1,0 +1,74 @@
+run_name: polymarket_all_outcomes_calibration
+
+date_range:
+  resolved_start: "2023-01-01"
+  resolved_end: "2026-03-01"
+
+market_filters:
+  require_binary_yes_no: false
+  require_enable_order_book: true
+  exclude_multi_outcome: false
+  exclude_unresolved: true
+  min_liquidity: null
+  min_volume: null
+
+snapshot_horizons:
+  - "28d"
+  - "21d"
+  - "14d"
+  - "10d"
+  - "7d"
+  - "5d"
+  - "3d"
+  - "2d"
+  - "1d"
+
+snapshot_tolerance:
+  "28d": "24h"
+  "21d": "18h"
+  "14d": "12h"
+  "10d": "9h"
+  "7d": "6h"
+  "5d": "4h"
+  "3d": "3h"
+  "2d": "2h"
+  "1d": "2h"
+
+price_source:
+  method: "last_trade_near_snapshot"
+  fallback: "none"
+
+probability_bands:
+  - [0.80, 0.85]
+  - [0.85, 0.90]
+  - [0.90, 0.95]
+  - [0.95, 0.99]
+
+category_splits:
+  - "all"
+  - "politics"
+  - "sports"
+  - "crypto"
+  - "entertainment"
+  - "business"
+  - "science"
+
+liquidity_splits:
+  - "all"
+  - "bottom_half"
+  - "top_half"
+
+holdout:
+  discovery_end: "2025-12-31"
+  holdout_start: "2026-01-01"
+
+tests:
+  bootstrap_iterations: 5000
+  multiple_testing_correction: "benjamini-hochberg"
+  min_group_n: 100
+
+outputs:
+  make_plots: true
+  make_html_report: true
+  make_csvs: true
+  make_json_summary: true

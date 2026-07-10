@@ -1,0 +1,221 @@
+run_name: polymarket_calibration_strategy
+
+# Inherit data settings from all_outcomes config
+date_range:
+  resolved_start: "2023-01-01"
+  resolved_end: "2026-03-01"
+
+market_filters:
+  require_binary_yes_no: false
+  require_enable_order_book: true
+  exclude_multi_outcome: false
+  exclude_unresolved: true
+  min_liquidity: null
+  min_volume: null
+
+snapshot_horizons:
+  - "28d"
+  - "21d"
+  - "14d"
+  - "10d"
+  - "7d"
+  - "5d"
+  - "3d"
+  - "2d"
+  - "1d"
+
+snapshot_tolerance:
+  "28d": "24h"
+  "21d": "18h"
+  "14d": "12h"
+  "10d": "9h"
+  "7d": "6h"
+  "5d": "4h"
+  "3d": "3h"
+  "2d": "2h"
+  "1d": "2h"
+
+price_source:
+  method: "last_trade_near_snapshot"
+  fallback: "none"
+
+probability_bands:
+  - [0.70, 0.75]
+  - [0.75, 0.80]
+  - [0.80, 0.85]
+  - [0.85, 0.90]
+  - [0.90, 0.95]
+  - [0.95, 0.99]
+
+# Strategy-specific settings
+strategy:
+  # Entry: buy tokens in these price bands
+  entry_bands:
+    - [0.70, 0.75]
+    - [0.75, 0.80]
+    - [0.80, 0.85]
+    - [0.85, 0.90]
+    - [0.90, 0.95]
+
+  # Exclude subgroups with negative or marginal edge after costs.
+  # Each entry is [horizon_hours, "band"]. Determined empirically from
+  # per-subgroup PnL analysis — these have edge < 0.3c after realistic slippage.
+  # Capital freed from these trades reallocates to higher-edge subgroups.
+  exclude_subgroups:
+    # Original 80-95c exclusions
+    - [48, "0.80-0.85"]    # -0.4c edge, -$14
+    - [48, "0.90-0.95"]    # -0.2c edge, -$18
+    - [24, "0.90-0.95"]    #  0.1c edge, -$8
+    - [72, "0.90-0.95"]    #  0.3c edge, -$0
+    - [672, "0.90-0.95"]   # -0.4c edge, -$21
+    # 70-75c band: short horizons have 3c slippage > breakeven edge
+    - [24, "0.70-0.75"]    # -2.0c edge, -$70
+    - [48, "0.70-0.75"]    # -2.0c edge, -$66
+    - [72, "0.70-0.75"]    # -1.1c edge, -$44
+    - [120, "0.70-0.75"]   # -1.0c edge, -$47
+    - [168, "0.70-0.75"]   # -1.4c edge, -$79
+    # 75-80c band: similar slippage problem at shorter horizons
+    - [24, "0.75-0.80"]    # -0.1c edge, $0
+    - [48, "0.75-0.80"]    # -0.8c edge, -$20
+    - [120, "0.75-0.80"]   # -0.4c edge, -$11
+    - [168, "0.75-0.80"]   # -0.5c edge, -$22
+    - [672, "0.75-0.80"]   # -0.5c edge, -$3
+    # Additional marginal 90-95c exclusions
+    - [120, "0.90-0.95"]   #  0.0c edge, -$10
+    - [504, "0.90-0.95"]   #  0.4c edge, -$2
+    # NO-side exclusions: all short/medium horizons and high-price bands.
+    # NO tokens use YES-side liquidity data (3c default slippage), so only
+    # long-horizon (240h+) trades with high breakeven edges survive.
+    # 24h NO: all bands negative
+    - [24, "NO:0.70-0.75"]
+    - [24, "NO:0.75-0.80"]
+    - [24, "NO:0.85-0.90"]
+    - [24, "NO:0.90-0.95"]
+    # 48h NO: all bands negative
+    - [48, "NO:0.70-0.75"]
+    - [48, "NO:0.75-0.80"]
+    - [48, "NO:0.80-0.85"]
+    - [48, "NO:0.85-0.90"]
+    - [48, "NO:0.90-0.95"]
+    # 72h NO: mostly negative
+    - [72, "NO:0.70-0.75"]
+    - [72, "NO:0.75-0.80"]
+    - [72, "NO:0.80-0.85"]
+    - [72, "NO:0.90-0.95"]
+    # 120h NO: all negative
+    - [120, "NO:0.70-0.75"]
+    - [120, "NO:0.75-0.80"]
+    - [120, "NO:0.80-0.85"]
+    - [120, "NO:0.85-0.90"]
+    - [120, "NO:0.90-0.95"]
+    # 168h NO: all negative
+    - [168, "NO:0.70-0.75"]
+    - [168, "NO:0.75-0.80"]
+    - [168, "NO:0.80-0.85"]
+    - [168, "NO:0.85-0.90"]
+    - [168, "NO:0.90-0.95"]
+    # 240h NO: only 0.70-0.75 and 0.80-0.85 positive
+    - [240, "NO:0.75-0.80"]
+    - [240, "NO:0.85-0.90"]
+    - [240, "NO:0.90-0.95"]
+    # 336h NO: 0.80-0.85 and 0.90-0.95 negative
+    - [336, "NO:0.80-0.85"]
+    - [336, "NO:0.90-0.95"]
+    # 504h NO: 0.90-0.95 negative
+    - [504, "NO:0.90-0.95"]
+    # 672h NO: several negative
+    - [672, "NO:0.75-0.80"]
+    - [672, "NO:0.85-0.90"]
+    - [672, "NO:0.90-0.95"]
+    # NO-side marginal subgroups (edge < 1c, dilute capital)
+    - [24, "NO:0.80-0.85"]    # 0.5c edge, $10
+    - [72, "NO:0.85-0.90"]    # 0.1c edge, $3
+    - [504, "NO:0.80-0.85"]   # 0.5c edge, $3
+    - [672, "NO:0.80-0.85"]   # 0.9c edge, $6
+
+  # Minimum edge threshold (cents) after effective slippage.
+  # Trades below this edge are dropped. 0 = only drop negative edge.
+  min_edge_cents: 0.0
+
+  # Transaction cost assumptions (half-spread in cents)
+  # Polymarket has 0% fees, so cost = spread only
+  spread_scenarios:
+    optimistic: 0.005    # 0.5 cent half-spread (tight markets)
+    baseline: 0.01       # 1 cent half-spread
+    conservative: 0.02   # 2 cent half-spread (thin markets)
+
+  # Capital allocation
+  bankroll: 10000        # Starting capital in USD
+  kelly_fraction: 0.25   # Quarter-Kelly (max_bet_pct is the binding constraint)
+  max_bet_pct: 0.05      # Max 5% of bankroll per trade
+  min_bet: 5             # Minimum trade size in USD
+  horizon_weight: true   # Overweight short-horizon trades (sqrt(168/h), 1d=2.6x, 7d=1x)
+
+  # Time value of money (annualized opportunity cost)
+  risk_free_rate: 0.045  # ~4.5% (T-bill rate proxy)
+
+  # Risk management
+  risk:
+    max_drawdown: 0.0           # disabled — small edges mean frequent small drawdowns
+    dd_kelly_scale: false       # disabled — drawdown scaling too aggressive for this strategy
+
+  # Spread mitigation settings
+  # Note: thin markets have higher win rates (liquidity-edge tradeoff),
+  # so aggressive filtering and Kelly reduction hurt performance.
+  # Limit orders are the primary mitigation — they reduce effective
+  # slippage without removing profitable thin-market trades.
+  mitigation:
+    filter_margin: 999.0        # disabled by default (use --filter-margin to set)
+    limit_orders:
+      enabled: true
+      target_effective_spread: 0.005  # 0.5c target after limit execution
+      max_offset: 0.03               # 3c max limit offset
+      residual_spread: 0.005         # 0.5c spread even on limit fills
+      fill_discount: 0.8             # conservative: assume 80% of theoretical fill rate
+      wait_hours: 12                 # avg hours to fill a limit order
+      min_horizon_hours: 48          # don't use limits with short horizons
+      adaptive_patience: true        # use 48h fill rates for long-horizon trades
+      long_patience_min_horizon: 96  # horizon threshold (hours) for 48h patience window
+    spread_aware_kelly:
+      enabled: false            # disabled by default (limit orders sufficient)
+      min_edge_ratio: 0.1
+    max_positions_per_event: 0  # 0 = no limit; e.g., 3 = max 3 open per event
+
+  # Stop-loss settings
+  stoploss:
+    # Absolute price drop thresholds to test (from entry yes_price)
+    # e.g., 0.10 means "sell if price drops 10 cents from where it was at entry"
+    drop_thresholds:
+      - 0.05   # 5 cent drop (tight stop)
+      - 0.10   # 10 cent drop
+      - 0.15   # 15 cent drop
+      - 0.20   # 20 cent drop (loose stop)
+    # Continuous adaptive stop-loss using trade-level price histories
+    # NOTE: Price-based stop-losses have near-zero discriminative power in
+    # binary prediction markets. 96% of winners experience 5c+ drops; the
+    # winner/loser ratio is ~1.0x up to 50c drops. Use ML exits instead.
+    continuous:
+      enabled: false
+      check_interval_hours: 1     # evaluate stop every hour
+      price_smoothing: "vwap_1h"  # hourly VWAP for trigger evaluation
+      # Time-decay absolute drop: threshold = base_drop * (time_remaining_frac ^ decay_power)
+      base_drop: 0.50             # 50c max drop tolerated at entry (very loose for 80-95c tokens)
+      decay_power: 0.3            # gentle decay (tokens at 80-95c have high win rates)
+      # Trailing stop (protect unrealized gains)
+      trailing_enabled: true
+      base_trail: 0.30            # 30c max drawdown from peak
+      trail_decay: 0.3            # gentle decay
+      # Near-resolution safety net
+      safety_hours: 6             # exit underwater trades in last 6h
+      safety_margin: 0.05         # 5c buffer to avoid noise exits
+      # Exit cost
+      exit_spread: 0.01           # 1c half-spread cost to sell
+
+holdout:
+  discovery_end: "2025-12-31"
+  holdout_start: "2026-01-01"
+
+tests:
+  bootstrap_iterations: 5000
+  multiple_testing_correction: "benjamini-hochberg"
+  min_group_n: 100
